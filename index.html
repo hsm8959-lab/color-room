@@ -46,6 +46,31 @@
       </div>
       <ol id="members" class="members"></ol>
     </section>
+
+    <details class="panel admin-panel">
+      <summary>관리자 메뉴 · 방장 / 부방장</summary>
+      <p class="hint">등록된 관리자 닉네임과 PIN으로 인증해 주세요. 닉네임만으로는 관리자 권한이 부여되지 않아요.</p>
+      <label for="adminPin">관리자 공용 PIN</label>
+      <input id="adminPin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="관리자 PIN">
+      <div class="admin-actions">
+        <button id="adminAuth" class="secondary" type="button">관리자 인증</button>
+        <button id="adminLogout" class="secondary" type="button">잠금</button>
+      </div>
+      <div id="adminStatus" class="status" role="status">관리자 닉네임을 위쪽 닉네임 칸에 입력해 주세요.</div>
+      <div id="adminTools" class="hidden">
+        <div class="admin-divider"></div>
+        <strong>관리자 닉네임 설정</strong>
+        <label for="ownerNick">방장 닉네임</label>
+        <input id="ownerNick" maxlength="20" placeholder="방장 오픈채팅 닉네임">
+        <label for="deputyNick">부방장 닉네임</label>
+        <input id="deputyNick" maxlength="20" placeholder="부방장 오픈채팅 닉네임">
+        <button id="saveAdmins" class="secondary full-button" type="button">관리자 닉네임 저장</button>
+        <div class="admin-divider"></div>
+        <strong>선택 색상 해제</strong>
+        <p class="hint">닉네임 변경 또는 퇴장한 참여자의 색상을 선택해 해제하세요. 색상과 번호는 유지되고 닉네임만 비워집니다.</p>
+        <div id="adminSlots" class="admin-slots"></div>
+      </div>
+    </details>
     <footer>COLOR ROOM · 오픈채팅 전용 컬러 보드</footer>
   </main>
   <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
