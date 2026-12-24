@@ -185,6 +185,7 @@ const configured = cfg.SUPABASE_URL && !cfg.SUPABASE_URL.includes("YOUR-PROJECT"
 const db = configured ? window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY) : null;
 let slots = COLORS.map(c=>({...c,nickname:null}));
 let pending = null;
+let showEmptyOnly = false;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function status(msg){$('status').textContent=msg}
@@ -193,7 +194,11 @@ function render(){
  const used=slots.filter(s=>s.nickname).length;
  $('count').textContent=`${used} / 45 선택`;
  $('progressFill').style.width=`${used/45*100}%`;
- $('palette').innerHTML=slots.map(s=>`<button class="swatch ${s.nickname?'taken':''}" data-no="${s.color_no}" ${s.nickname?'disabled':''} aria-label="컬러 ${s.color_no} ${s.hex} ${s.nickname||'선택 가능'}"><div class="dot" style="background:${s.hex};color:${['#FFFFFF','#F9F5D2','#FBDBDA','#FCD7CD','#F2D9BB','#E8F4BA','#CFF0F3','#C6EEF5','#C8E5F7','#CDDCF2','#DEDAF5','#E3D1EE','#F7D4E7','#FAE0E7'].includes(s.hex)?'#554b4f':'#fff'}">${s.nickname?esc(s.nickname):s.color_no}</div><div class="num">${s.nickname?'선택 완료':`NO. ${s.color_no}`}</div></button>`).join('');
+ const visibleSlots = showEmptyOnly ? slots.filter(s=>!s.nickname) : slots;
+ $('palette').innerHTML=visibleSlots.map(s=>`<button class="swatch ${s.nickname?'taken':''}" data-no="${s.color_no}" ${s.nickname?'disabled':''} aria-label="컬러 ${s.color_no} ${s.hex} ${s.nickname||'선택 가능'}"><div class="dot" style="background:${s.hex};color:${['#FFFFFF','#F9F5D2','#FBDBDA','#FCD7CD','#F2D9BB','#E8F4BA','#CFF0F3','#C6EEF5','#C8E5F7','#CDDCF2','#DEDAF5','#E3D1EE','#F7D4E7','#FAE0E7'].includes(s.hex)?'#554b4f':'#fff'}">${s.nickname?esc(s.nickname):s.color_no}</div><div class="num">${s.nickname?'선택 완료':`NO. ${s.color_no}`}</div></button>`).join('') || '<p class="empty-palette">현재 선택できる 빈 색상이 없어요.</p>';
+ $('emptyOnlyToggle').textContent=showEmptyOnly?'전체 색상 보기':'빈 색만 모아보기';
+ $('emptyOnlyToggle').setAttribute('aria-pressed',String(showEmptyOnly));
+ $('paletteViewLabel').textContent=showEmptyOnly?`빈 색상 ${visibleSlots.length}개`:'전체 색상 보기';
  $('members').innerHTML=slots.filter(s=>s.nickname && s.nickname.toLowerCase().includes($('search').value.trim().toLowerCase())).map(s=>`<li><span class="mini-dot" style="background:${s.hex}"></span><span>${esc(s.nickname)}</span></li>`).join('') || '<li class="empty">아직 선택한 사람이 없어요.</li>';
  const mine=slots.find(s=>s.nickname===nick);
  $('myChoice').innerHTML=mine?`<span class="mini-dot" style="background:${mine.hex}"></span><span><b>${esc(mine.nickname)}</b> · NO.${mine.color_no} · ${mine.hex}</span>`:'닉네임을 입력하고 색상을 선택해 주세요.';
@@ -226,6 +231,7 @@ $('palette').addEventListener('click',e=>{const b=e.target.closest('button[data-
 $('confirm').addEventListener('click',claim);
 $('closeModal').addEventListener('click',()=>{$('modal').classList.add('hidden');pending=null});
 $('refresh').addEventListener('click',load);
+$('emptyOnlyToggle').addEventListener('click',()=>{showEmptyOnly=!showEmptyOnly;render();});
 $('search').addEventListener('input',render);
 $('nickname').addEventListener('input',render);
 if(db){
