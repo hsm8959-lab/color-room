@@ -202,7 +202,7 @@ async function load(){
  if(!db){status('미리보기 모드 · Supabase 설정 후 공용으로 사용할 수 있어요.');render();return}
  const {data,error}=await db.from('color_slots').select('color_no,hex,nickname').order('color_no');
  if(error){status('연결 오류: '+error.message);return}
- slots=data;status('공용 컬러룸 연결됨 · 실시간 동기화 사용 중');render();
+ slots=data;status('공용 컬러룸 연결됨 · 실시간 동기화 사용 중');render();if(adminUnlocked)renderAdminSlots();
 }
 function openChoice(no){
  const nick=$('nickname').value.trim();
@@ -232,3 +232,55 @@ if(db){
  db.channel('color-room-live').on('postgres_changes',{event:'*',schema:'public',table:'color_slots'},load).subscribe();
 }
 load();
+
+// 관리자 기능: 서버(Supabase RPC)에서 닉네임과 PIN을 함께 검증합니다.
+let adminUnlocked = false;
+function renderAdminSlots(){
+ const host=$('adminSlots');
+ if(!host)return;
+ const occupied=slots.filter(s=>s.nickname);
+ host.innerHTML=occupied.map(s=>`<div class="admin-slot"><span class="mini-dot" style="background:${s.hex}"></span><span>NO.${s.color_no} · ${esc(s.nickname)}</span><button type="button" data-release="${s.color_no}">색상 해제</button></div>`).join('') || '<p class="hint">현재 선택된 색상이 없어요.</p>';
+}
+function lockAdmin(message='관리자 기능이 잠겼어요.'){
+ adminUnlocked=false;
+ $('adminTools').classList.add('hidden');
+ $('adminStatus').textContent=message;
+}
+async function authenticateAdmin(){
+ if(!db){$('adminStatus').textContent='Supabase 연결 후 사용할 수 있어요.';return}
+ const nickname=$('nickname').value.trim();
+ const pin=$('adminPin').value;
+ if(!nickname){$('adminStatus').textContent='위쪽 닉네임 칸에 등록된 관리자 닉네임을 입력해 주세요.';return}
+ if(!pin){$('adminStatus').textContent='관리자 PIN을 입력해 주세요.';return}
+ $('adminAuth').disabled=true;
+ const {data,error}=await db.rpc('color_admin_auth',{p_admin_nickname:nickname,p_pin:pin});
+ $('adminAuth').disabled=false;
+ if(error||!data?.ok){lockAdmin(error?.message||data?.message||'관리자 인증에 실패했어요.');return}
+ adminUnlocked=true;
+ $('adminTools').classList.remove('hidden');
+ $('ownerNick').value=data.owner_nickname||'';
+ $('deputyNick').value=data.deputy_nickname||'';
+ $('adminStatus').textContent='관리자 인증 완료 · 색상 해제 및 닉네임 설정 가능';
+ renderAdminSlots();
+}
+async function saveAdminNames(){
+ if(!adminUnlocked)return;
+ const {data,error}=await db.rpc('color_admin_update_names',{p_admin_nickname:$('nickname').value.trim(),p_pin:$('adminPin').value,p_owner_nickname:$('ownerNick').value.trim(),p_deputy_nickname:$('deputyNick').value.trim()});
+ if(error||!data?.ok){$('adminStatus').textContent=error?.message||data?.message||'저장하지 못했어요.';return}
+ $('adminStatus').textContent='방장·부방장 닉네임을 저장했어요.';
+}
+async function releaseAdminSlot(no){
+ if(!adminUnlocked)return;
+ const slot=slots.find(s=>s.color_no===no);
+ if(!slot?.nickname)return;
+ if(!confirm(`NO.${no} · ${slot.nickname}의 색상 선택을 해제할까요?`))return;
+ const {data,error}=await db.rpc('color_admin_release',{p_admin_nickname:$('nickname').value.trim(),p_pin:$('adminPin').value,p_color_no:no});
+ if(error||!data?.ok){$('adminStatus').textContent=error?.message||data?.message||'해제하지 못했어요.';return}
+ $('adminStatus').textContent=`NO.${no} 색상 선택을 해제했어요.`;
+ await load();
+}
+$('adminAuth').addEventListener('click',authenticateAdmin);
+$('adminLogout').addEventListener('click',()=>lockAdmin());
+$('saveAdmins').addEventListener('click',saveAdminNames);
+$('adminSlots').addEventListener('click',e=>{const b=e.target.closest('button[data-release]');if(b)releaseAdminSlot(Number(b.dataset.release));});
+$('nickname').addEventListener('input',()=>lockAdmin('닉네임이 바뀌었어요. 다시 인증해 주세요.'));
